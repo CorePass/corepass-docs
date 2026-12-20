@@ -23,6 +23,8 @@ Get started by **downloading CorePass for Android or iOS**:
 | Get a working integration fast | [Quickstart](./corepass-connector/quickstart.md) |
 | Set up my app, OAuth client and API key | [Dashboard setup](./corepass-connector/dashboard-setup.md) |
 | Add "Login with CorePass" | [Login (OAuth 2.0 / OIDC)](./corepass-connector/authentication.md) |
+| Receive identity details with a passkey | [Passkey enrichment](./passkeys/enrichment.md) |
+| Recover an account after a user loses a passkey | [Passkey recovery](./passkeys/recovery.md) |
 | Request verified personal data (KYC) | [KYC overview](./corepass-connector/kyc/overview.md) |
 | Verify businesses, request company data or signatures (KYB) | [KYB overview](./corepass-connector/kyb/overview.md) |
 | Look up an endpoint | [API reference](./corepass-connector/api-reference.md) |
@@ -31,4 +33,4 @@ Get started by **downloading CorePass for Android or iOS**:
 ## Protocols
 
 - [CorePass Protocol](./corepass-protocol/corepass-protocol.md): the `corepass:` URI scheme for data transfer, login and other actions in the CorePass app.
-- [Payto Protocol](./payto-protocol/payto-protocol.md): the `payto:` URI scheme for payment requests.
+- [PayTo Protocol](./payto-protocol/payto-protocol.md): the `payto:` URI scheme for payment requests.

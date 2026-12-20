@@ -1,103 +1,84 @@
 ---
-title: Payto Protocol
+title: PayTo Protocol
 sidebar_position: 1
+slug: /payto-protocol/
+description: Create PayTo links and QR codes that CorePass can turn into reviewed payment requests.
 ---
 
-## Specification: PAYTO Uniform Resource Identifier (URI) Scheme
+PayTo is a URI scheme for describing a payment recipient and optional payment details. CorePass uses the [RFC 8905 URI structure](https://www.rfc-editor.org/rfc/rfc8905.html) with extensions for cryptocurrency networks and assets. Opening a PayTo URI starts a payment flow in CorePass; the user must still review and approve the transaction. A PayTo URI is not proof that a payment was made.
 
-This memo introduces an interim URI scheme for resources that identify a payment recipient. Typically, these resources are resolved by making a payment to the designated recipient. However, resolution can also encompass non-financial operations, such as sending a message to the recipient. This interpretation expands on [RFC 8905][RFC8905].
+## Quick start
 
-## PAYTO URI Scheme
-
-### Introduction
-
-The PAYTO URI scheme designates the recipient of a payment. The resource designated by this URI is the recipient itself. Typically, when a PAYTO URI is "dereferenced" (used within a context that expects a URI to provide a representation of the resource it identifies), a payment is made to the designated recipient.
-
-### Scheme Syntax
-
-This document defines the 'payto' [Uniform Resource Identifier (URI)][RFC3986] scheme to designate transfer form data for payments.
-
-The general syntax is:
-
-```txt
-payto-URI = "payto://" authority path-abempty [ "?" opts ]
-    opts = opt *( "&" opt )
-    opt-name = generic-opt / authority-specific-opt
-    opt-value = *pchar
-    opt = opt-name "=" opt-value
-    generic-opt = "amount" / "receiver-name" / "sender-name" /
-                  "message" / "instruction"
-    authority-specific-opt = ALPHA *( ALPHA / DIGIT / "-" / "." )
-    authority = ALPHA *( ALPHA / DIGIT / "-" / "." )
+```text
+payto://xcb/<recipient-address>?amount=ctn:3.14
 ```
 
-### Operations
+This requests 3.14 CTN on Core mainnet. Replace `<recipient-address>` with a valid Core address. The `xcb` authority identifies the network; `ctn` in `amount` identifies the requested asset.
 
-The primary operation on a PAYTO URI is its resolution. This is typically accomplished by making a payment to the designated recipient.
+To integrate PayTo:
 
-## Scheme
+1. Build a URI using a supported network and a recipient address valid for that network. Percent-encode query values such as names and item descriptions.
+2. Put the URI in a link or encode the complete URI as a QR code. CorePass handles `payto:` links registered with the operating system and PayTo QR codes scanned in the app. Browser support for opening a custom URI scheme varies by platform.
+3. Let the user check the network, recipient, asset, amount, and network fee in CorePass before approving. Handle payment completion through your normal transaction or settlement flow, not by assuming the link was opened.
 
-### ICAN
+You can also create a link with the [PayTo generator](https://payto.money/). Check its output against the CorePass-supported fields below before sharing it.
 
-In the ICAN (International Crypto Asset Network), the 'payto' scheme is employed. Typically, the address is a cryptocurrency wallet address, and the amount indicates the number of crypto coins to be sent, separated by ':'. The network field specifies the blockchain for the transaction.
+## URI format
 
-Example:
-
-```txt
-payto://xcb/cb00…?amount=CTN:3.14
+```text
+payto://<network>/<recipient>?amount=<amount>[&<option>=<value>...]
 ```
 
-This example signals a request to pay 3.14 CTN tokens to the address `cb00…` on the XCB (Core Blockchain) network.
+The `payto://` authority form is recommended. CorePass also accepts the legacy `payto:<network>/<recipient>` form. An empty recipient path, such as `payto://xcb/?amount=1.5`, opens the send flow so the user can enter a recipient. An address in the URI must pass CorePass validation for the selected asset.
 
-Additional parameters for ICAN:
+### Supported network identifiers
 
-- Instead of `amount`, you can use `fiat` to indicate the use of Fiat (government-issued money) as the value.
+| Identifier | Requested native asset | Notes |
+| --- | --- | --- |
+| `xcb` | XCB | Core mainnet |
+| `xab` | XAB | Core testnet |
+| `ctn` | CTN | Core Token on mainnet |
+| `tctn` | TCTN | Core Token on testnet |
+| `eth` | ETH | Ethereum |
+| `btc` | BTC | Bitcoin |
+| `bnb` | BNB | BNB Chain |
+| `pol` | POL | Polygon |
+| `sol` | SOL | Solana |
 
-Example:
+For an imported token on Core, Ethereum, BNB Chain, Polygon, or Solana, use the chain's identifier and prefix the amount with the token's contract address or symbol. CorePass first looks for that token in the user's imported tokens. A contract address is less ambiguous than a symbol. If the token is unavailable, CorePass can prompt the user to import it. Bitcoin token requests are not supported.
 
-```txt
-payto://xcb/cb00…?fiat=USD:50
+### Parameters CorePass uses
+
+| Parameter | Meaning | Example |
+| --- | --- | --- |
+| `amount` | Decimal amount of the network's native asset, or `<token-identifier>:<decimal-amount>` for a token | `amount=1.5`, `amount=ctn:3.14` |
+| `fiat` | Fiat currency code for a Core-network request; the numeric `amount` is then a fiat amount that CorePass converts before payment | `amount=50&fiat=USD` |
+| `dl` | Deadline. Values below `525600` mean minutes from when the URI is opened; larger values are Unix timestamps in seconds | `dl=30`, `dl=1893456000` |
+| `org` | Organization name displayed with the request | `org=Example%20Store` |
+| `item` | Item or purpose displayed with the request | `item=Order%20%23123` |
+
+Parameter names are handled without regard to case. Encode spaces and reserved characters in values. A deadline that has passed is shown as expired and disables payment. CorePass currently converts fiat amounts only for Core assets; use `amount=50&fiat=USD`, not `fiat=USD:50`.
+
+For example, a request with merchant context and a 30-minute deadline is:
+
+```text
+payto://xcb/<recipient-address>?amount=ctn:3.14&org=Example%20Store&item=Order%20%23123&dl=30
 ```
 
-- Implement the `dl` parameter to set an expiration time for the transaction, expressed in the local timezone and converted to a UNIX timestamp in seconds.
+The `rc` recurrence parameter and other generic RFC 8905 options, such as `message` and `receiver-name`, do not currently create recurring payments or populate the CorePass payment review. Do not rely on them for payment behavior. CorePass extends the RFC's amount convention with plain numeric amounts and cryptocurrency token identifiers; this is the CorePass payment profile rather than a claim that every such amount follows RFC 8905's currency rules.
 
-Example:
+## What the user sees
 
-```txt
-payto://xcb/cb00…?amount=CTN:3.14&dl=1677312123
-```
+CorePass identifies the asset from the URI, validates a supplied recipient, and opens the send flow. If the user scans a PayTo QR code while viewing a different asset, CorePass asks whether to switch to the requested asset or continue with the current one. Continuing with the current asset keeps only the address; the requested amount is not carried across. The user can edit payment details before confirming.
 
-- Include the `rc` parameter to set up recurring payments. The accepted values are `y` for yearly, `m` for monthly, `d` for daily. If `d` is prefixed with a number between `2-365`, it indicates the recurrence every "number" of days. Due to varying month lengths, if a chosen day doesn't exist in a subsequent month, the payment will execute on the last day of that month.
+The `org` and `item` fields are display text supplied by whoever created the URI. They do not authenticate a merchant. Users should verify the recipient, network, amount, and fee before sending. Transactions require the user's approval in CorePass.
 
-Example:
+## Supported actions in CorePass
 
-```txt
-payto://xcb/cb00…?amount=CTN:3.14&rc=d15
-```
-
-## CorePass current support
-
-CorePass currently supports the following assets:
-
-- CTN (Core Token)
-- XCB (Core Blockchain)
-
-And the following actions:
-
-- Initiate a payment by link
-- Initiate a payment by QR code
-- Prefill a payment form
-
-### Security Considerations
-
-Always validate the authenticity and correctness of PAYTO URIs. Due to the irreversible nature of crypto asset transactions, users should confirm both the recipient's address and the amount before initiating a transfer.
-
-### Normative References
-
-[RFC3986]: https://www.rfc-editor.org/rfc/rfc3986 (Berners-Lee, T., Fielding, R., and L. Masinter, "Uniform Resource Identifier URI: Generic Syntax", STD 66, RFC 3986, DOI 10.17487/RFC3986, January 2005.)
-
-RFC3986: (Berners-Lee, T., Fielding, R., and L. Masinter, "Uniform Resource Identifier URI: Generic Syntax", STD 66, RFC 3986, DOI 10.17487/RFC3986, January 2005.)
-
-[RFC8905]: https://www.rfc-editor.org/rfc/rfc8905 (Thaler, D., "The 'payto' URI Scheme for Payments", RFC 8905, DOI 10.17487/RFC8905, October 2020.)
-
-RFC8905: (Thaler, D.), "The 'payto' URI Scheme for Payments", RFC
+- Open a `payto:` link on Android or iOS, or scan a PayTo QR code in the app.
+- Generate PayTo receive QR codes for built-in assets. The receive screen shows an address QR code for imported tokens.
+- Prefill the recipient, network, and requested crypto amount; allow an open request with no recipient.
+- Resolve imported tokens on supported token chains and offer an import flow when a requested token is unavailable.
+- Display organization, item, and deadline details, and prevent payment after expiry.
+- Convert a fiat-denominated amount for Core assets when both `amount` and `fiat` are present.
+- Let the user review and approve the transaction. CorePass does not schedule recurring payments from `rc`.

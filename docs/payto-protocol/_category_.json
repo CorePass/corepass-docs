@@ -1,10 +1,9 @@
 {
-  "label": "Payto Protocol",
-  "position": 4,
-  "link": {
-    "type": "generated-index",
-    "description": "5 minutes to learn how to integrate Payto into your application.",
-    "title": "Payto  Protocol"
-  },
-  "collapsible": false
+	"label": "PayTo Protocol",
+	"position": 4,
+	"link": {
+		"type": "doc",
+		"id": "payto-protocol/payto-protocol"
+	},
+	"collapsible": false
 }

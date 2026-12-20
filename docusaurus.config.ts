@@ -371,6 +371,14 @@ const config: Config = {
               label: "App Store",
               href: "https://apps.apple.com/app/corepass-id/id1644928641",
             },
+			{
+				label: "Core Extension - Chrome",
+				href: "https://chromewebstore.google.com/detail/core-extension/pnkikglofdlbgifmfllgekdpdjabgiob",
+			},
+			{
+				label: "Core Extension - Firefox",
+				href: "https://addons.mozilla.org/en-US/firefox/addon/core-extension/",
+			},
           ],
         },
         {
