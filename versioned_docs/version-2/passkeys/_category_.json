@@ -1,0 +1,10 @@
+{
+	"label": "Passkeys",
+	"position": 3,
+	"link": {
+		"type": "generated-index",
+		"title": "Passkeys",
+		"description": "Integrate CorePass passkey enrichment and account recovery."
+	},
+	"collapsible": false
+}
