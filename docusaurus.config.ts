@@ -53,7 +53,7 @@ const config: Config = {
 
   markdown: {
     hooks: {
-      onBrokenMarkdownLinks: "warn",
+      onBrokenMarkdownLinks: "throw",
     },
   },
 
@@ -150,6 +150,19 @@ const config: Config = {
           {
             from: "/corepass-connector/authorization",
             to: "/corepass-connector/authentication",
+          },
+          // Overview pages replaced these generated category indexes.
+          {
+            from: "/category/corepass-protocol",
+            to: "/corepass-protocol/",
+          },
+          {
+            from: "/category/passkeys",
+            to: "/passkeys/overview",
+          },
+          {
+            from: "/category/payto-protocol",
+            to: "/payto-protocol/",
           },
         ],
       },
@@ -268,6 +281,18 @@ const config: Config = {
           position: "left",
         },
         {
+          type: "doc",
+          docId: "passkeys/overview",
+          label: "Passkeys",
+          position: "left",
+        },
+        {
+          type: "doc",
+          docId: "mcp-server/overview",
+          label: "MCP server",
+          position: "left",
+        },
+        {
           type: "dropdown",
           label: "Protocols",
           position: "left",
@@ -276,6 +301,11 @@ const config: Config = {
               type: "doc",
               docId: "corepass-protocol/corepass-protocol",
               label: "CorePass Protocol",
+            },
+            {
+              type: "doc",
+              docId: "corepass-protocol/token-import",
+              label: "Token import links",
             },
             {
               type: "doc",
@@ -328,6 +358,14 @@ const config: Config = {
             {
               label: "CorePass Connector",
               to: "/corepass-connector/what-is-connector",
+            },
+            {
+              label: "Passkeys",
+              to: "/passkeys/overview",
+            },
+            {
+              label: "MCP server",
+              to: "/mcp-server/overview",
             },
             {
               label: "CorePass Protocol",

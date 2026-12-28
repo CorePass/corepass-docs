@@ -35,15 +35,18 @@ The `payto://` authority form is recommended. CorePass also accepts the legacy `
 
 | Identifier | Requested native asset | Notes |
 | --- | --- | --- |
-| `xcb` | XCB | Core mainnet |
-| `xab` | XAB | Core testnet |
-| `ctn` | CTN | Core Token on mainnet |
-| `tctn` | TCTN | Core Token on testnet |
+| `xcb` | XCB | Core Blockchain |
+| `ctn` | CTN | Core Token |
+| `xab`, `tctn` | XCB, CTN | For test builds of the app. See the warning below. |
 | `eth` | ETH | Ethereum |
 | `btc` | BTC | Bitcoin |
 | `bnb` | BNB | BNB Chain |
 | `pol` | POL | Polygon |
 | `sol` | SOL | Solana |
+
+:::warning `xab` and `tctn` don't make a link safe for testing
+The installed app decides which Core network a payment uses, not the link. The production app treats `xab` as `xcb` and `tctn` as `ctn`, so `payto://xab/?amount=5` asks for 5 **real** XCB. For a test link, always include a testnet recipient address (it starts with `ab`). The production app refuses that address.
+:::
 
 For an imported token on Core, Ethereum, BNB Chain, Polygon, or Solana, use the chain's identifier and prefix the amount with the token's contract address or symbol. CorePass first looks for that token in the user's imported tokens. A contract address is less ambiguous than a symbol. If the token is unavailable, CorePass can prompt the user to import it. Bitcoin token requests are not supported.
 
@@ -58,6 +61,12 @@ For an imported token on Core, Ethereum, BNB Chain, Polygon, or Solana, use the 
 | `item` | Item or purpose displayed with the request | `item=Order%20%23123` |
 
 Parameter names are handled without regard to case. Encode spaces and reserved characters in values. A deadline that has passed is shown as expired and disables payment. CorePass currently converts fiat amounts only for Core assets; use `amount=50&fiat=USD`, not `fiat=USD:50`.
+
+:::warning Use `fiat` only with `xcb` and `ctn`
+On any other network, CorePass ignores `fiat` and reads the number as a crypto amount. `payto://eth/<address>?amount=50&fiat=USD` asks for **50 ETH**.
+:::
+
+Keep amounts to at most 15 significant digits. Longer ones can be rounded. Don't use the word `login` in `org` or `item` of a QR code, because the scanner would take the code for a login request.
 
 For example, a request with merchant context and a 30-minute deadline is:
 

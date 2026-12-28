@@ -1,0 +1,9 @@
+{
+  "label": "MCP server",
+  "position": 4,
+  "link": {
+    "type": "doc",
+    "id": "mcp-server/overview"
+  },
+  "collapsible": false
+}

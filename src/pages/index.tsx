@@ -54,6 +54,18 @@ const TARGETS = {
     candidates: ["payto-protocol/payto-protocol", "payto-protocol/"],
     fallback: "/intro",
   },
+  tokenImport: {
+    candidates: ["corepass-protocol/token-import", "corepass-protocol/"],
+    fallback: "/intro",
+  },
+  passkeys: {
+    candidates: ["passkeys/overview", "passkeys/"],
+    fallback: "/intro",
+  },
+  mcpServer: {
+    candidates: ["mcp-server/overview", "mcp-server/"],
+    fallback: "/intro",
+  },
   intro: {
     candidates: ["intro"],
     fallback: "/intro",
@@ -116,6 +128,48 @@ const CONNECTOR_FEATURES: Feature[] = [
   },
 ];
 
+const TOOL_FEATURES: Feature[] = [
+  {
+    icon: "shieldCheck",
+    title: "Passkeys",
+    tag: "WebAuthn",
+    description: (
+      <>
+        Accept passkeys that users keep in CorePass, receive signed identity
+        details, and let users recover access after they lose a passkey.
+      </>
+    ),
+    target: "passkeys",
+    cta: "Use passkeys",
+  },
+  {
+    icon: "code",
+    title: "MCP server",
+    tag: "Local",
+    description: (
+      <>
+        Give your MCP client tools for login, KYC, KYB and the dashboard. It is
+        read-only by default, and a person approves every change.
+      </>
+    ),
+    target: "mcpServer",
+    cta: "Set up the server",
+  },
+  {
+    icon: "link",
+    title: "Token import links",
+    tag: "Links",
+    description: (
+      <>
+        Add an “Add to CorePass” button that opens the token importer with your
+        token filled in.
+      </>
+    ),
+    target: "tokenImport",
+    cta: "Build a link",
+  },
+];
+
 interface Protocol {
   icon: IconName;
   title: string;
@@ -129,8 +183,8 @@ const PROTOCOLS: Protocol[] = [
     icon: "link",
     title: "CorePass Protocol",
     description:
-      "The corepass: URI scheme for login, data requests, typed-data signing and access grants over QR, NFC, deep links and callbacks.",
-    sample: "corepass:login/cb00…?sess=…&conn=…&type=callback",
+      "The corepass: URI scheme for login, message and typed-data signing, and transactions, from a link or a QR code.",
+    sample: "corepass:sign/?data=0x…&dl=…&conn=…",
     target: "corepassProtocol",
   },
   {
@@ -138,7 +192,7 @@ const PROTOCOLS: Protocol[] = [
     title: "PayTo Protocol",
     description:
       "The payto:// URI scheme for identifying a payment recipient, with amounts, fiat equivalents, deadlines and references.",
-    sample: "payto://xcb/cb00…?amount=CTN:3.14",
+    sample: "payto://xcb/cb00…?amount=ctn:3.14",
     target: "paytoProtocol",
   },
 ];
@@ -147,7 +201,7 @@ const STEPS: { icon: IconName; title: string; body: string; target: TargetKey }[
   {
     icon: "shieldCheck",
     title: "Set up in the dashboard",
-    body: "Register your domain, create an OAuth client and generate an API key.",
+    body: "Register your domain and prove that you own it, then create an OAuth client and an API key.",
     target: "dashboard",
   },
   {
@@ -198,7 +252,7 @@ function HeroCode(): ReactNode {
           <span className={styles.tkPunct}>&amp;</span>
           <span className={styles.tkKey}>scope</span>
           <span className={styles.tkPunct}>=</span>
-          <span className={styles.tkValue}>openid%20offline</span>
+          <span className={styles.tkValue}>openid</span>
           {"\n    "}
           <span className={styles.tkPunct}>&amp;</span>
           <span className={styles.tkKey}>code_challenge_method</span>
@@ -406,9 +460,26 @@ export default function Home(): ReactNode {
 
         <section className={clsx("container", styles.section)}>
           <SectionHeader
+            eyebrow="More ways to build"
+            title="Passkeys, tools and links"
+            lede="Everything else you can connect to the CorePass app and to CorePass Connector."
+          />
+          <div className={styles.grid3}>
+            {TOOL_FEATURES.map((feature) => (
+              <FeatureCard
+                key={feature.title}
+                feature={feature}
+                to={href(TARGETS[feature.target])}
+              />
+            ))}
+          </div>
+        </section>
+
+        <section className={clsx("container", styles.section)}>
+          <SectionHeader
             eyebrow="Protocols"
             title="Open URI schemes"
-            lede="The building blocks underneath CorePass: portable URIs that any app, QR code or NFC tag can carry."
+            lede="The building blocks underneath CorePass: portable URIs that any app, web page or QR code can carry."
           />
           <div className={styles.grid2}>
             {PROTOCOLS.map((protocol) => (

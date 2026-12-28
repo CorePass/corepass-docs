@@ -1,0 +1,9 @@
+{
+  "label": "Passkeys",
+  "position": 3,
+  "link": {
+    "type": "doc",
+    "id": "passkeys/overview"
+  },
+  "collapsible": false
+}

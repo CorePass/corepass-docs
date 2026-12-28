@@ -3,6 +3,10 @@ title: Deployment information
 sidebar_position: 4
 ---
 
+:::warning Archived: the self-hosted Connector
+This page describes the self-hosted CorePass Connector and is kept for reference only. New integrations use the hosted [CorePass Connector](/corepass-connector/what-is-connector). To move an existing one, see [Environments & migration](/corepass-connector/deployment-info#migrating-from-the-self-hosted-connector).
+:::
+
 Here is the information and environment variables you need to deploy CorePass Connector instance.
 
 ## Blockchain registry address
