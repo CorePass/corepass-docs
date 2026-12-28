@@ -3,6 +3,10 @@ title: CorePass Protocol
 sidebar_position: 1
 ---
 
+:::warning Archived page
+This page describes an earlier version of the protocol. The app no longer supports the `request` and `access` actions. Use the current [CorePass Protocol](/corepass-protocol/) page.
+:::
+
 ## Definition
 
 A URI for CorePass follows the general structure of URIs as defined in RFC 3986.

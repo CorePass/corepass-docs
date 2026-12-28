@@ -3,6 +3,10 @@ title: Authorization
 sidebar_position: 3
 ---
 
+:::warning Archived: the self-hosted Connector
+This page describes the self-hosted CorePass Connector and is kept for reference only. New integrations use the hosted [CorePass Connector](/corepass-connector/what-is-connector). To move an existing one, see [Environments & migration](/corepass-connector/deployment-info#migrating-from-the-self-hosted-connector).
+:::
+
 Authorization in CorePass Connector is done using blockchain cryptography. Users can verify their identity using their blockchain address, then Applications can ask for their KYC information and verify it using blockchain cryptography.
 
 ## Authorization (KYC-transfer) flow

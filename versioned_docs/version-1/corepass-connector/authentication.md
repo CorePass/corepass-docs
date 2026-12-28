@@ -3,6 +3,10 @@ title: Authentication
 sidebar_position: 2
 ---
 
+:::warning Archived: the self-hosted Connector
+This page describes the self-hosted CorePass Connector and is kept for reference only. New integrations use the hosted [CorePass Connector](/corepass-connector/what-is-connector). To move an existing one, see [Environments & migration](/corepass-connector/deployment-info#migrating-from-the-self-hosted-connector).
+:::
+
 ## Implementing CorePass Login in your application
 
 - create a login page using html and css based on the design that you like to show users when they want to login. users will use a simple QR code scan on their phone to login using PC and a simple button to be clicked on their phone to login using mobile. NO NEED FOR ANY PASSWORDS OR EMAILS OR PHONE NUMBERS. in the place where you want the qr code to be shown, use this code:

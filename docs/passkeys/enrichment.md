@@ -1,7 +1,7 @@
 ---
 title: Passkey enrichment
 sidebar_label: Enrichment
-sidebar_position: 1
+sidebar_position: 2
 description: Receive, verify, and read the identity details CorePass shares alongside a passkey.
 ---
 
@@ -81,8 +81,8 @@ Your verifier must check all of the following before granting identity-based acc
 4. Look up `credentialId` in the passkeys that your WebAuthn registration actually created, and attach the profile only to that credential's user. Reject an unknown or mismatched credential.
 5. Enforce any required fields, store only fields the user supplied, and check `dataExp` before using them. A `true` age or KYC flag is useful only after the signature and key-to-Core-ID checks succeed. For independently current KYC or email verification, use a [Connector KYC request](../corepass-connector/kyc/overview.md).
 
-:::caution Bind the public key to the Core ID
-The `better-auth-corepass-passkey` 0.1.35 enrichment handler verifies Ed448 with a supplied `X-Public-Key` and validates the Core ID as an ICAN address, but does not independently bind that key to the claimed Core ID. This also applies to a long-form Core ID when the header is supplied. Add the key-to-Core-ID check, or use a version you have verified implements it, before using enrichment for identity or eligibility decisions.
+:::caution Check that your library does all of this
+If you use a library for enrichment, confirm that the version you run performs every check above, step 3 in particular. A valid signature alone does not prove who sent the data. If a check is missing, add it before you use enrichment for identity or eligibility decisions.
 :::
 
 ## Read the data in your application

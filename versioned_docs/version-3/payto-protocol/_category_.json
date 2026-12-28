@@ -1,0 +1,9 @@
+{
+	"label": "PayTo Protocol",
+	"position": 6,
+	"link": {
+		"type": "doc",
+		"id": "payto-protocol/payto-protocol"
+	},
+	"collapsible": false
+}

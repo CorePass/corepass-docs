@@ -5,6 +5,10 @@ sidebar_position: 3
 description: Payloads the Connector POSTs to your KYC callback URL, how to verify the Corepass-Signature HMAC header, and how to decode delivered data.
 ---
 
+:::danger Retired: this is the KYC v2 API
+The v2 KYC endpoints described on this page (`/api/v2/kyc/*`, `/api/v1/kyc/provide`, `/api/v1/kyc/transmit`, the per-request `callback`, peppers and `/api/v1/blockchain/valid`) answer `410 Gone` with reason `kyc_api_retired`. Use the [KYC v3 API](/corepass-connector/kyc/overview) and follow the [migration guide](/corepass-connector/kyc/migration-from-v2).
+:::
+
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
@@ -95,7 +99,7 @@ Corepass-Signature: t=<unix timestamp>,s=<hex HMAC>
 ```
 
 - **Algorithm:** HMAC-SHA256, hex-encoded (lower case).
-- **Key:** the **webhook signing key** of the package (Source Key) the order was created with. You find it next to the Source Key on the dashboard's **Packages** page ([details](../dashboard-setup.md#source-key)). Each package has its own key.
+- **Key:** the **webhook signing key** of the package (Source Key) the order was created with. You find it next to the Source Key on the dashboard's **Packages** page ([details](../dashboard-setup.md)). Each package has its own key.
 - **Signed message:** `<t>.<raw request body>`: the timestamp from the header, a dot, then the exact body bytes you received.
 - **Freshness:** reject requests whose `t` is more than **5 minutes** away from your own clock.
 

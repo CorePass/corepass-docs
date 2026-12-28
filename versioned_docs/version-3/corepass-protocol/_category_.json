@@ -1,0 +1,9 @@
+{
+  "label": "CorePass Protocol",
+  "position": 5,
+  "link": {
+    "type": "doc",
+    "id": "corepass-protocol/corepass-protocol"
+  },
+  "collapsible": false
+}

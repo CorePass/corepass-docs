@@ -1,11 +1,11 @@
 ---
 title: Passkey enrichment
 sidebar_label: Enrichment
-sidebar_position: 1
+sidebar_position: 2
 description: Receive, verify, and read the identity details CorePass shares alongside a passkey.
 ---
 
-Passkey enrichment is an optional exchange after a user creates a passkey with CorePass. The CorePass app sends your site a signed Core ID and the fields the user chose to share. Your site stores the result against the newly registered passkey and reads it through the user's authenticated session. It is separate from [CorePass Connector KYC requests](../corepass-connector/kyc/overview.md).
+Passkey enrichment is an optional exchange after a user creates a passkey with CorePass. The CorePass app sends your site a signed Core ID and the fields the user chose to share. Your site stores the result against the newly registered passkey and reads it through the user's authenticated session. It is separate from [CorePass Connector KYC requests](/corepass-connector/kyc/overview).
 
 The Core ID is always included. Optional fields are email, over-18 and over-21 flags, KYC status, document type, and CorePass backup status. Users can turn each field off in CorePass. A missing field is not a negative verification result. Users can also set an expiry for shared data; the default is no expiry.
 
@@ -79,10 +79,10 @@ Your verifier must check all of the following before granting identity-based acc
 2. Verify the Ed448 signature over the canonical body and exact method/path string. Do not use the WebAuthn credential's key to verify this separate Core ID signature.
 3. Prove that the verification key belongs to the claimed `coreId`, and validate the Core ID and its permitted network. A signature made with an arbitrary supplied `X-Public-Key` proves only possession of that key; an ICAN address checksum alone does not bind it to the claimed Core ID. For a long-form Core ID, the public key can be read from its 114-hex-character BBAN. For a short-form Core ID, derive its Core address from the supplied key and compare it with `coreId`. [Core's address derivation](https://github.com/CorePass/core_web3dart/blob/master/lib/src/crypto/ed448.dart) takes the last 20 bytes of the key's SHA3-256 hash and adds the network prefix and ICAN checksum. Use the same network as the claimed Core ID.
 4. Look up `credentialId` in the passkeys that your WebAuthn registration actually created, and attach the profile only to that credential's user. Reject an unknown or mismatched credential.
-5. Enforce any required fields, store only fields the user supplied, and check `dataExp` before using them. A `true` age or KYC flag is useful only after the signature and key-to-Core-ID checks succeed. For independently current KYC or email verification, use a [Connector KYC request](../corepass-connector/kyc/overview.md).
+5. Enforce any required fields, store only fields the user supplied, and check `dataExp` before using them. A `true` age or KYC flag is useful only after the signature and key-to-Core-ID checks succeed. For independently current KYC or email verification, use a [Connector KYC request](/corepass-connector/kyc/overview).
 
-:::caution Bind the public key to the Core ID
-The `better-auth-corepass-passkey` 0.1.35 enrichment handler verifies Ed448 with a supplied `X-Public-Key` and validates the Core ID as an ICAN address, but does not independently bind that key to the claimed Core ID. This also applies to a long-form Core ID when the header is supplied. Add the key-to-Core-ID check, or use a version you have verified implements it, before using enrichment for identity or eligibility decisions.
+:::caution Check that your library does all of this
+If you use a library for enrichment, confirm that the version you run performs every check above, step 3 in particular. A valid signature alone does not prove who sent the data. If a check is missing, add it before you use enrichment for identity or eligibility decisions.
 :::
 
 ## Read the data in your application

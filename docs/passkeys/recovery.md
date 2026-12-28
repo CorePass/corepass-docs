@@ -1,7 +1,7 @@
 ---
 title: Recover access with a Core ID
 sidebar_label: Recovery
-sidebar_position: 2
+sidebar_position: 3
 description: Let a user who lost a passkey prove ownership of their Core ID and register a replacement credential.
 ---
 
@@ -15,9 +15,25 @@ The user first needs CorePass on another phone with access to the same Core ID a
 2. The browser shows a QR code or an “Open in CorePass” link containing the challenge and your HTTPS recovery endpoint. It keeps polling for completion from the same browser session.
 3. On the replacement phone, the user opens or scans the request in CorePass and confirms the RP domain and Core ID. CorePass signs the challenge with the private key for that Core ID and sends it to your server.
 4. Your server verifies the signature, proves that the signing public key belongs to the claimed Core ID, checks the challenge and timestamp, then finds the existing account by its previously verified Core ID. It creates a restricted recovery session for that account.
-5. The browser completes recovery and immediately starts normal WebAuthn registration for a new passkey under the same RP ID. After that registration succeeds, retire the lost credential and require the new passkey for future sign-ins.
+5. The browser completes recovery and immediately starts normal WebAuthn registration for a new passkey under the same RP ID. After that registration succeeds, retire the lost credential on your server and require the new passkey for future sign-ins.
 
 Recovery restores an application account and creates a new WebAuthn credential. It does not reconstruct the old passkey. The stored CorePass profile can remain attached to the account; optional enrichment data must still be checked for expiry before use.
+
+## What happens on the user's phone {#on-the-phone}
+
+CorePass sends the proof only to an `https` URL with a plain host name and no user name or password in it. The host of that URL is the **site** the recovery belongs to, and it must be **exactly** your RP ID. A recovery endpoint on `api.example.com` doesn't recover a passkey for `example.com`.
+
+When your endpoint answers with status `200`, CorePass treats the user's identity as verified for that site. It then:
+
+- **deletes nothing.** If the phone still holds a passkey for this Core ID on your site, it stays there. Other sites and other Core IDs are not affected.
+- **allows one replacement passkey** for this Core ID on your site, for **15 minutes**. Normally CorePass keeps [one passkey per Core ID and site](./overview.md#creating-a-passkey) and refuses a second one.
+- asks the user to register the new passkey, and to remove the old one in CorePass under Passkey settings once the new one works.
+
+Any other status than `200` counts as a failed recovery. If the phone can't prepare the replacement, it says so, and the user can start the recovery again.
+
+:::note Older app versions
+Earlier versions of CorePass removed the local passkeys as soon as the endpoint answered `200`. Always answer `200` only after every [server check](#server-checks-before-granting-access) has passed.
+:::
 
 ## Endpoints and payloads
 
@@ -35,7 +51,7 @@ The browser can encode the returned values as a QR code or deep link:
 corepass://passkey-restore?restoreId=<url-encoded-restoreId>&url=<url-encoded-https://your-rp.example/webauthn/restore>&signaturePath=<url-encoded-signaturePath>
 ```
 
-Use the exact `signaturePath` returned by `/init`; its default is `/webauthn/restore`. Build the URL with a URL encoder rather than concatenating unescaped values. The `url` parameter is the HTTPS endpoint that receives CorePass's POST. Show the real RP domain in the recovery UI so the user can check it before confirming.
+Use the exact `signaturePath` returned by `/init`; its default is `/webauthn/restore`. Build the URL with a URL encoder rather than concatenating unescaped values. The `url` parameter is the HTTPS endpoint that receives CorePass's POST. Its host must be your RP ID. Show the real RP domain in the recovery UI so the user can check it before confirming.
 
 CorePass sends this JSON body to `POST /webauthn/restore`:
 
@@ -67,8 +83,8 @@ Recovery has the authority to replace an account's credentials. Your server must
 4. Look up the account using only a Core ID that was previously verified and stored for that account. Do not select an account from an unverified Core ID typed into a form or from optional email, age, or KYC fields.
 5. Limit the recovered session to registering a replacement passkey. Revoke existing sessions after valid proof; remove the lost credential after the new credential has been persisted. Record recovery attempts and rate-limit challenge creation and verification.
 
-:::caution Check the verifier before enabling recovery
-The `better-auth-corepass-passkey` 0.1.35 recovery handler verifies Ed448 with the supplied `X-Public-Key`, but does not bind that key to the claimed `coreId` before looking up the account. Its `/complete` endpoint also accepts a `restoreId` without binding it to the browser that called `/init`. Add both checks, or use a version you have verified implements them, before exposing recovery for real accounts. A valid signature from an unrelated key or a copied recovery QR must not be sufficient to obtain an account session.
+:::caution Check that your library does all of this
+If you use a library for recovery, confirm that the version you run performs every check above. Two of them are easy to miss: binding the public key to the claimed Core ID (step 3), and binding `/complete` to the browser that called `/init` (step 1). A valid signature from an unrelated key or a copied recovery QR code must never be enough to get a session.
 :::
 
 ## Using the Better Auth plugin

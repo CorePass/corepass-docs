@@ -10,14 +10,16 @@ import TabItem from '@theme/TabItem';
 
 The code below runs the [five checks](./webhooks.md#the-five-checks-that-matter) on a KYB envelope and returns the signed claims. Use it for webhook deliveries and for releases pulled from `GET /api/v1/kyb/data-requests/{requestId}/release`.
 
-You pass the expected `issuer` and `audience` in (see [below](#issuer-and-audience)). `claims.fields` contains the released data. For fields answered by several people, key on `subject` ([why](./webhooks.md#multiple-people-answering-one-field)).
+You pass the expected `issuer` and `audience` in (see [below](#issuer-and-audience)). `claims.fields` contains the released data. For fields answered by several people, key on `subject` ([why](./webhooks.md#multiple-people-answering-one-field)). Read each field's [`provenance`](./fields.md#provenance) before you rely on its value.
+
+For a pulled release, use `eventId`, `requestId` and `seq` from the response as the envelope's `event_id`, `stream_id` and `seq`. Also check that `sub` is the business wallet address you asked about.
 
 ## Issuer and audience {#issuer-and-audience}
 
 | Claim | Expected value |
 | --- | --- |
 | `iss` | `https://corepass.net/kyb`. This is deliberately different from the login issuer, so a login token can never pass as an attestation. |
-| `aud` | Your **client domain UUID**: the ID of the registered domain your API key belongs to ([Dashboard setup](../dashboard-setup.md#register-domain)). |
+| `aud` | Your **client domain UUID**: the ID of the application your API key belongs to ([Dashboard setup](../dashboard-setup.md#register-domain)). Every request view shows it as `attestationAudience`. |
 
 The key set at `https://api.corepass.net/.well-known/kyb-jwks.json` also publishes the current `issuer` and the required `typ` next to `keys`, so you can read them from there instead of hard-coding them. Cache the key set for about 5 minutes and refetch when you see an unknown `kid`.
 
@@ -97,8 +99,14 @@ func fetchKey(kid string) (*rsa.PublicKey, error) {
 		if k.Kid != kid {
 			continue
 		}
-		n, _ := base64.RawURLEncoding.DecodeString(k.N)
-		e, _ := base64.RawURLEncoding.DecodeString(k.E)
+		n, err := base64.RawURLEncoding.DecodeString(k.N)
+		if err != nil {
+			return nil, err
+		}
+		e, err := base64.RawURLEncoding.DecodeString(k.E)
+		if err != nil {
+			return nil, err
+		}
 		return &rsa.PublicKey{N: new(big.Int).SetBytes(n), E: int(new(big.Int).SetBytes(e).Int64())}, nil
 	}
 	return nil, fmt.Errorf("unknown kid %q", kid)
@@ -113,7 +121,10 @@ func VerifyAttestation(ctx context.Context, envelope Envelope, issuer, audience 
 		return claims, errors.New("malformed attestation")
 	}
 
-	headerJSON, _ := base64.RawURLEncoding.DecodeString(parts[0])
+	headerJSON, err := base64.RawURLEncoding.DecodeString(parts[0])
+	if err != nil {
+		return claims, err
+	}
 	var header struct{ Alg, Typ, Kid string }
 	if err := json.Unmarshal(headerJSON, &header); err != nil {
 		return claims, err
@@ -133,13 +144,19 @@ func VerifyAttestation(ctx context.Context, envelope Envelope, issuer, audience 
 	if err != nil {
 		return claims, err
 	}
-	signature, _ := base64.RawURLEncoding.DecodeString(parts[2])
+	signature, err := base64.RawURLEncoding.DecodeString(parts[2])
+	if err != nil {
+		return claims, err
+	}
 	digest := sha256.Sum256([]byte(parts[0] + "." + parts[1]))
 	if err := rsa.VerifyPKCS1v15(key, crypto.SHA256, digest[:], signature); err != nil {
 		return claims, errors.New("signature does not verify")
 	}
 
-	claimsJSON, _ := base64.RawURLEncoding.DecodeString(parts[1])
+	claimsJSON, err := base64.RawURLEncoding.DecodeString(parts[1])
+	if err != nil {
+		return claims, err
+	}
 	if err := json.Unmarshal(claimsJSON, &claims); err != nil {
 		return claims, err
 	}
@@ -216,31 +233,45 @@ export async function verifyAttestation(envelope, { issuer, audience }) {
 </TabItem>
 </Tabs>
 
-:::tip Then deduplicate
-After verification, and **before** you act on a release, record `event_id` in your own database, for example with a unique index. Delivery is at-least-once.
-:::
-
 ## Putting it together
 
+`verifySignatureHeader` is the function from [KYC webhooks](../kyc/webhooks.md#signature-header). The scheme is the same. Only the header name and the secrets differ.
+
 ```js title="kybWebhook.js"
+import express from "express";
+import { verifySignatureHeader } from "./kycSignature.js";
+import { verifyAttestation } from "./attestation.js";
+
 const KYB_ISSUER = "https://corepass.net/kyb";
 const KYB_AUDIENCE = process.env.COREPASS_CLIENT_DOMAIN_UUID; // your client domain UUID
+// Webhook secrets by version, e.g. { 3: "<current>", 2: "<previous>" }
+const SECRETS = JSON.parse(process.env.COREPASS_KYB_WEBHOOK_SECRETS);
 
-app.post("/kyb/webhooks", express.json(), async (req, res) => {
-  const envelope = req.body;
+const app = express();
+
+app.post("/kyb/webhooks", express.raw({ type: "application/json" }), async (req, res) => {
+  let envelope, claims;
   try {
+    // Covers every event, including those without an attestation.
+    verifySignatureHeader(req.get("Corepass-KYB-Signature") ?? "", req.body, SECRETS);
+    envelope = JSON.parse(req.body.toString("utf8"));
+    // Verify every attested event, including event types you don't recognize.
     if (envelope.attestation) {
-      // Verify every attested event, including event types you don't recognize.
-      const claims = await verifyAttestation(envelope, { issuer: KYB_ISSUER, audience: KYB_AUDIENCE });
-      const isNew = await db.insertEventIdIfAbsent(envelope.event_id);
-      if (isNew) await queue.enqueue(envelope.event, claims);
-    } else {
-      const isNew = await db.insertEventIdIfAbsent(envelope.event_id);
-      if (isNew) await queue.enqueue(envelope.event, envelope.data);
+      claims = await verifyAttestation(envelope, { issuer: KYB_ISSUER, audience: KYB_AUDIENCE });
     }
+  } catch {
+    return res.sendStatus(400);
+  }
+
+  try {
+    // One transaction: the event ID and the work are saved together or not at all.
+    await db.transaction(async (tx) => {
+      const isNew = await tx.insertEventIdIfAbsent(envelope.event_id);
+      if (isNew) await tx.enqueue(envelope.event, claims ?? envelope.data);
+    });
     res.sendStatus(200); // any 2xx accepts the delivery
-  } catch (e) {
-    res.status(400).send(e.message);
+  } catch {
+    res.sendStatus(500); // not saved: CorePass delivers it again
   }
 });
 ```
